@@ -555,3 +555,18 @@ func TestOptionalFractionBeforeNumericZone(t *testing.T) {
 		assert.Error(t, err, input)
 	}
 }
+
+func TestParseLocalUsesTimeLocal(t *testing.T) {
+	savedLocal := time.Local
+	t.Cleanup(func() { time.Local = savedLocal })
+	time.Local = time.FixedZone("test", 3*60*60)
+
+	for _, tz := range []string{"", ":Asia/Istanbul", "/etc/localtime"} {
+		t.Run("TZ="+tz, func(t *testing.T) {
+			t.Setenv("TZ", tz)
+			parsed, err := ParseLocal("1970-01-01 03:00:00", "%Y-%m-%d %H:%M:%S")
+			require.NoError(t, err)
+			assert.Equal(t, int64(0), parsed.Unix())
+		})
+	}
+}
